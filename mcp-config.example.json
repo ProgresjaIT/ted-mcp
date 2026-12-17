@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ted": {
+      "command": "uv",
+      "args": ["run", "--directory", "/ABSOLUTE/PATH/TO/ted-mcp", "ted-mcp"],
+      "env": {"TED_TIMEOUT": "30", "TED_RETRIES": "2"}
+    }
+  }
+}
