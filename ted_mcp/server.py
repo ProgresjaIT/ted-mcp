@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 from mcp.server import MCPServer
@@ -9,14 +10,25 @@ from mcp.server import MCPServer
 from .api import TedClient, client
 
 mcp = MCPServer("ted-mcp", log_level="WARNING")
+SORT_BY = re.compile(r'\bSORT\s+BY\b(?=[^"]*$)', re.IGNORECASE)
 
 
 def _search(query: str, fields: list[str] | None = None, limit: int = 20,
             page: int = 1, pagination_mode: str = "PAGE_NUMBER",
             iteration_next_token: str | None = None, scope: str = "ALL",
             language: str = "eng", raw: bool = False) -> dict[str, Any]:
+    if query.strip() and not SORT_BY.search(query):
+        query = f"{query.strip()} SORT BY publication-date DESC"  # TED's own default is oldest first
     return client.search(query, fields, limit, page, pagination_mode,
                          iteration_next_token, scope, language, raw)
+
+
+def _with_filter(expression: str, query: str) -> str:
+    """AND expression with query, keeping SORT BY last: TED rejects it inside parentheses."""
+    where, *order = SORT_BY.split(query, maxsplit=1)
+    if where.strip():
+        expression += f" AND ({where.strip()})"
+    return f"{expression} SORT BY {order[0].strip()}" if order else expression
 
 
 @mcp.tool()
@@ -24,7 +36,7 @@ def search_notices(query: str, fields: list[str] | None = None, limit: int = 20,
                    page: int = 1, pagination_mode: str = "PAGE_NUMBER",
                    iteration_next_token: str | None = None, scope: str = "ALL",
                    language: str = "eng", raw: bool = False) -> dict[str, Any]:
-    """Search TED notices using its expert-query syntax."""
+    """Search TED notices using its expert-query syntax, newest first unless the query has its own SORT BY."""
     return _search(query, fields, limit, page, pagination_mode, iteration_next_token, scope, language, raw)
 
 
@@ -41,8 +53,8 @@ def search_active_tenders(query: str, fields: list[str] | None = None, limit: in
                           page: int = 1, pagination_mode: str = "PAGE_NUMBER",
                           iteration_next_token: str | None = None,
                           language: str = "eng", raw: bool = False) -> dict[str, Any]:
-    """Search currently active TED tenders, optionally with an expert query filter."""
-    return _search(query, fields, limit, page, pagination_mode,
+    """Search active TED calls for competition, newest first unless the query has its own SORT BY."""
+    return _search(_with_filter("form-type=competition", query), fields, limit, page, pagination_mode,
                    iteration_next_token, "ACTIVE", language, raw)
 
 
@@ -51,11 +63,8 @@ def search_awards(query: str = "", fields: list[str] | None = None, limit: int =
                   page: int = 1, pagination_mode: str = "PAGE_NUMBER",
                   iteration_next_token: str | None = None, language: str = "eng",
                   raw: bool = False) -> dict[str, Any]:
-    """Search contract award notices (TED notice-type can-standard) with extra filters."""
-    expression = "notice-type=can-standard"
-    if query.strip():
-        expression += f" AND ({query.strip()})"
-    return _search(expression, fields, limit, page, pagination_mode, iteration_next_token, "ALL", language, raw)
+    """Search TED result notices (all award types), newest first unless the query has its own SORT BY."""
+    return _search(_with_filter("form-type=result", query), fields, limit, page, pagination_mode, iteration_next_token, "ALL", language, raw)
 
 
 @mcp.tool()

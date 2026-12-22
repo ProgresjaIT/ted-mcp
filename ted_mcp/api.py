@@ -82,11 +82,11 @@ class TedClient:
                     delay = min(float(exc.headers.get("Retry-After", 0)), 10)
                 except ValueError:
                     delay = 0
-                time.sleep(delay or 0.5 * (2 ** attempt))
+                time.sleep(delay or 2 * (2 ** attempt))
             except (URLError, TimeoutError, json.JSONDecodeError) as exc:
                 if attempt >= self.retries:
                     raise TedAPIError(f"TED API request failed: {exc}") from exc
-                time.sleep(0.5 * (2 ** attempt))
+                time.sleep(2 * (2 ** attempt))
         raise TedAPIError("TED API retries exhausted")
 
 

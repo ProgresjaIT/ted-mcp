@@ -28,7 +28,7 @@ def test_search_body_and_multilingual_raw(monkeypatch):
 @pytest.mark.parametrize("kwargs", [{"limit": 251}, {"page": 0}, {"pagination_mode": "BAD"}, {"query": ""}])
 def test_invalid_arguments(kwargs):
     with pytest.raises(ValueError):
-        TedClient().search("x", **kwargs)
+        TedClient().search(**{"query": "x", **kwargs})
 
 
 def test_api_errors_are_reported(monkeypatch):

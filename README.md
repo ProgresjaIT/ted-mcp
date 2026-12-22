@@ -45,7 +45,7 @@ Domyślny adres MCP to `http://localhost:8000/mcp`.
 
 ### Konfiguracja
 
-Skopiuj `.env.example` do `.env`. Docker Compose wczytuje ten plik automatycznie. Przy uruchomieniu lokalnym załaduj go do powłoki przed startem serwera:
+Konfiguracja jest opcjonalna. Aby zmienić wartości domyślne, utwórz plik `.env` z wybranymi zmiennymi (np. `TED_TIMEOUT=60`). Docker Compose wczytuje go automatycznie, ale sam ustala zmienne `MCP_*` w kontenerze. Przy uruchomieniu lokalnym załaduj plik do powłoki przed startem serwera:
 
 ```bash
 set -a
@@ -72,14 +72,14 @@ Przykładowy wpis klienta STDIO znajduje się w `mcp-config.example.json`. Zmie�
 | --- | --- |
 | `search_notices` | Wyszukiwanie opublikowanych ogłoszeń zapytaniem TED. |
 | `get_notice` | Wyszukanie ogłoszenia według numeru publikacji. |
-| `search_active_tenders` | Wyszukiwanie z zakresem TED `ACTIVE`. Wymaga zapytania, np. `buyer-country=POL`. |
-| `search_awards` | Wyszukiwanie ogłoszeń typu `can-standard`; dodatkowy filtr zapytaniem TED jest opcjonalny. |
+| `search_active_tenders` | Wyszukiwanie aktywnych ogłoszeń o zamówieniu (zakres `ACTIVE`, `form-type=competition`). Wymaga zapytania, np. `buyer-country=POL`. |
+| `search_awards` | Wyszukiwanie ogłoszeń o wyniku wszystkich typów (`form-type=result`); dodatkowy filtr zapytaniem TED jest opcjonalny. |
 | `get_documents` | Zwrócenie adresów dokumentów dostępnych przy ogłoszeniu, w tym formatów i języków podanych przez TED. |
 | `search_buyer` | Wyszukiwanie po polu TED `buyer-name`, opcjonalnie z kodem kraju. |
 | `search_supplier` | Wyszukiwanie po polach TED `winner-name` i opcjonalnie `winner-country`. |
 | `expert_search` | Wykonanie dowolnego zapytania TED. |
 
-Narzędzia wyszukiwania przyjmują między innymi `fields`, `limit`, `page`, `pagination_mode`, `iteration_next_token`, `language` i `raw`, zależnie od danego narzędzia. TED ogranicza stronę do 250 ogłoszeń oraz 10 000 pól. `raw=true` zwraca oryginalną odpowiedź TED; w trybie domyślnym dane wielojęzyczne mają pole `text` z wybranym językiem i `translations` ze źródłowymi wariantami.
+Wyniki są domyślnie sortowane od najnowszych; własne `SORT BY` w zapytaniu ma pierwszeństwo. Narzędzia wyszukiwania przyjmują między innymi `fields`, `limit`, `page`, `pagination_mode`, `iteration_next_token`, `language` i `raw`, zależnie od danego narzędzia. TED ogranicza stronę do 250 ogłoszeń oraz 10 000 pól. `raw=true` zwraca oryginalną odpowiedź TED; w trybie domyślnym dane wielojęzyczne mają pole `text` z wybranym językiem i `translations` ze źródłowymi wariantami.
 
 ## Przykłady zapytań
 
@@ -102,14 +102,10 @@ Zapytania korzystają ze składni ekspertowej TED. API TED sprawdza poprawność
 ## Docker
 
 ```bash
-cp .env.example .env
-```
-
-Ustaw `MCP_TRANSPORT=streamable-http` w `.env`, a następnie uruchom:
-
-```bash
 docker compose up --build
 ```
+
+Wymaga Docker Compose 2.24 lub nowszego. `docker-compose.yml` sam włącza Streamable HTTP. Obraz uruchomiony bez Compose używa STDIO; tryb HTTP włącza `-e MCP_TRANSPORT=streamable-http`.
 
 Serwer będzie dostępny pod `http://localhost:8000/mcp`.
 
